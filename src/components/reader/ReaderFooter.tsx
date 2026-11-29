@@ -11,6 +11,7 @@ interface ReaderFooterProps {
   onPageSelect: (page: number) => void;
   theme: 'paper' | 'sepia' | 'dark';
   percentage: number;
+  scrollMode?: boolean;
 }
 
 export const ReaderFooter: React.FC<ReaderFooterProps> = ({
@@ -23,6 +24,7 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
   onPageSelect,
   theme,
   percentage,
+  scrollMode = false,
 }) => {
   const isDark = theme === 'dark';
 
@@ -58,7 +60,7 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
             aria-label="Previous page"
             onClick={onPrev}
             disabled={!hasPrev}
-            className={`flex min-h-11 min-w-11 items-center justify-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
+            className={`${scrollMode ? 'hidden md:flex' : 'flex'} min-h-11 min-w-11 items-center justify-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
               isDark ? 'hover:bg-stone-800' : 'hover:bg-stone-200/60'
             }`}
           >
@@ -66,7 +68,8 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
             <span className="hidden sm:inline">Previous</span>
           </button>
 
-          <span className="font-mono text-xs font-semibold tracking-wider">
+          {scrollMode && <span className="md:hidden text-xs opacity-70">Scroll to read</span>}
+          <span className={`${scrollMode ? 'hidden md:block' : ''} font-mono text-xs font-semibold tracking-wider`}>
             Page {currentPage} of {totalPages}
           </span>
 
@@ -74,7 +77,7 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
             aria-label="Next page"
             onClick={onNext}
             disabled={!hasNext}
-            className={`flex min-h-11 min-w-11 items-center justify-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
+            className={`${scrollMode ? 'hidden md:flex' : 'flex'} min-h-11 min-w-11 items-center justify-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
               isDark ? 'hover:bg-stone-800' : 'hover:bg-stone-200/60'
             }`}
           >

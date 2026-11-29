@@ -19,9 +19,9 @@ export const ForgotPasswordPage: React.FC = () => {
       const res = await authApi.forgotPassword(email);
       setIsSubmitted(true);
       setMessage(res.data.message);
-    } catch {
+    } catch (error: any) {
       setIsSubmitted(true);
-      setMessage('Password reset instructions have been generated.');
+      setMessage(error.response?.data?.message || 'Password recovery is unavailable. Please contact support.');
     } finally {
       setIsLoading(false);
     }

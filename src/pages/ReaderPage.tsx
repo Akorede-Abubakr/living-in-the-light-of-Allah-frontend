@@ -16,12 +16,54 @@ import { Modal } from '../components/common/Modal';
 
 const OriginalDocumentPage = React.lazy(() => import('../components/reader/OriginalDocumentPage').then(module => ({ default: module.OriginalDocumentPage })));
 
+interface ScrollableTextPageProps {
+  bookId: string;
+  pageNumber: number;
+  userId?: string;
+  hasFullAccess: boolean;
+  onVisible: (pageNumber: number) => void;
+}
+
+const ScrollableTextPage: React.FC<ScrollableTextPageProps> = ({ bookId, pageNumber, userId, hasFullAccess, onVisible }) => {
+  const frame = useRef<HTMLDivElement>(null);
+  const onVisibleRef = useRef(onVisible);
+  const [nearViewport, setNearViewport] = useState(false);
+  useEffect(() => { onVisibleRef.current = onVisible; }, [onVisible]);
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const loadObserver = new IntersectionObserver(([entry]) => setNearViewport(entry.isIntersecting), { rootMargin: '100% 0px' });
+    const activeObserver = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) onVisibleRef.current(pageNumber);
+    }, { rootMargin: '-42% 0px -42% 0px' });
+    loadObserver.observe(element);
+    activeObserver.observe(element);
+    return () => { loadObserver.disconnect(); activeObserver.disconnect(); };
+  }, [pageNumber]);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['readerPage', bookId, pageNumber, userId, hasFullAccess],
+    queryFn: () => readerApi.getPage(bookId, pageNumber),
+    enabled: nearViewport,
+    retry: false,
+  });
+  const page = data?.data.data?.page;
+  return (
+    <article ref={frame} id={`reader-text-page-${pageNumber}`} className="min-h-[65vh] scroll-mt-4 border border-stone-200 bg-white p-7 text-stone-800 shadow-lg sm:p-10" aria-label={`Book page ${pageNumber}`}>
+      {isLoading ? <div role="status" className="space-y-4 animate-pulse py-8"><div className="h-5 w-1/3 rounded bg-stone-300/60" /><div className="h-4 w-full rounded bg-stone-300/60" /><div className="h-4 w-full rounded bg-stone-300/60" /><div className="h-4 w-4/5 rounded bg-stone-300/60" /></div>
+        : isError ? <p role="alert" className="py-8 text-center">Could not load page {pageNumber}. Scroll away and back to retry.</p>
+        : <>
+          {page?.title && <h2 className="mb-6 font-serif text-2xl font-semibold">{page.title}</h2>}
+          <p className="whitespace-pre-wrap break-words text-base leading-8 sm:text-lg">{page?.content || 'This page has no readable text.'}</p>
+        </>}
+    </article>
+  );
+};
+
 export const ReaderPage: React.FC = () => {
   const { bookId } = useParams<{ bookId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { isAuthenticated, user } = useAuth();
   const queryClient = useQueryClient();
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   // Page state
   const initialPage = Math.max(1, Number(searchParams.get('page')) || 1);
@@ -29,7 +71,6 @@ export const ReaderPage: React.FC = () => {
   useEffect(() => {
     const requested = Number(searchParams.get('page'));
     setCurrentPage(Number.isInteger(requested) && requested > 0 ? requested : 1);
-    window.scrollTo({ top: 0 });
   }, [bookId, searchParams]);
 
   // Reader Settings State
@@ -139,32 +180,31 @@ export const ReaderPage: React.FC = () => {
         saveProgressMutation.mutate(clamped);
       }
 
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        const pageId = readerMeta?.originalPagesAvailable && hasFullAccess ? `reader-pdf-page-${clamped}` : `reader-text-page-${clamped}`;
+        requestAnimationFrame(() => {
+          const target = window.document.getElementById(pageId);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          else window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     },
-    [totalPages, setSearchParams, isAuthenticated, hasFullAccess, previewLimit, saveProgressMutation]
+    [totalPages, setSearchParams, isAuthenticated, hasFullAccess, previewLimit, saveProgressMutation, readerMeta?.originalPagesAvailable]
   );
 
-  const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
-    const target = event.target;
-    if (target instanceof Element && target.closest('button, a, input, textarea, select, [role="dialog"]')) {
-      touchStart.current = null;
-      return;
-    }
-    const touch = event.touches[0];
-    if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY };
-  };
+  const handleVisiblePageChange = useCallback((visiblePage: number) => {
+    if (visiblePage === currentPage) return;
+    setCurrentPage(visiblePage);
+    setSearchParams({ page: String(visiblePage) }, { replace: true });
+  }, [currentPage, setSearchParams]);
 
-  const handleTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
-    const start = touchStart.current;
-    touchStart.current = null;
-    const touch = event.changedTouches[0];
-    if (!start || !touch) return;
-    const horizontalDistance = touch.clientX - start.x;
-    const verticalDistance = touch.clientY - start.y;
-    if (Math.abs(horizontalDistance) < 55 || Math.abs(horizontalDistance) < Math.abs(verticalDistance) * 1.25) return;
-    if (horizontalDistance < 0 && currentPage < totalPages) handlePageChange(currentPage + 1);
-    else if (horizontalDistance > 0 && currentPage > 1) handlePageChange(currentPage - 1);
-  };
+  useEffect(() => {
+    if (!isAuthenticated || window.matchMedia('(min-width: 768px)').matches || (!hasFullAccess && currentPage > previewLimit) || !currentPage) return;
+    const timeout = window.setTimeout(() => saveProgressMutation.mutate(currentPage), 800);
+    return () => window.clearTimeout(timeout);
+  }, [currentPage, isAuthenticated, hasFullAccess, previewLimit, saveProgressMutation.mutate]);
 
   // Keyboard Navigation (Arrow Keys)
   useEffect(() => {
@@ -231,7 +271,7 @@ export const ReaderPage: React.FC = () => {
           <button aria-label="Next page" disabled={currentPage >= totalPages} onClick={() => handlePageChange(currentPage + 1)} className="hidden md:block fixed right-4 top-1/2 z-20 rounded-full bg-white text-stone-900 border border-stone-300 shadow p-3 disabled:opacity-30 disabled:cursor-not-allowed"><ChevronRight /></button>
         </nav>
       )}
-      <main className="flex-1 flex flex-col justify-between px-1 py-2 pb-4 md:px-20 md:py-12 md:pb-24 touch-pan-y" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} onTouchCancel={() => { touchStart.current = null; }}>
+      <main className="flex-1 flex flex-col justify-between px-1 py-2 pb-4 md:px-20 md:py-12 md:pb-24">
         <div className={`mx-auto w-full max-md:!max-w-none ${widthClasses[settings.maxWidth]} transition-all duration-300`}>
           {isMetaLoading ? (
             <div className="space-y-4 animate-pulse py-12">
@@ -276,30 +316,34 @@ export const ReaderPage: React.FC = () => {
                   documentVersion={readerMeta.documentVersion}
                   accessibleText={page?.content}
                   prefetchNext={currentPage < totalPages}
+                  onPageChange={handleVisiblePageChange}
                 />
               </Suspense>
             </article>
-          ) : isPageLoading ? (
-            <div className="space-y-4 animate-pulse py-12">
-              <div className="h-6 bg-stone-300/40 rounded w-1/3 mb-6" />
-              <div className="h-4 bg-stone-300/40 rounded w-full" />
-              <div className="h-4 bg-stone-300/40 rounded w-full" />
-              <div className="h-4 bg-stone-300/40 rounded w-4/5" />
-              <div className="h-4 bg-stone-300/40 rounded w-full pt-4" />
-            </div>
-          ) : pageError ? (
-            <div role="alert" className="py-12 text-center space-y-3">
-              <p>Could not load this page.</p>
-              <button className="underline" onClick={() => refetchPage()}>Retry</button>
-              <button className="block mx-auto underline" onClick={() => handlePageChange(1)}>Go to first page</button>
-            </div>
           ) : (
-            <article aria-label={`Book page ${currentPage}`}>
-              <div className="min-h-[65vh] bg-white text-stone-800 p-7 sm:p-10 md:p-14 border border-stone-200 shadow-lg">
-                {page?.title && <h1 className="font-serif text-2xl font-semibold mb-6">{page.title}</h1>}
-                <p className="whitespace-pre-wrap break-words leading-8 text-base sm:text-lg">{page?.content || 'This page has no readable text.'}</p>
+            <>
+              <div className="space-y-4 md:hidden" aria-label="Scrollable book pages">
+                {Array.from({ length: hasFullAccess ? totalPages : Math.min(previewLimit, totalPages) }, (_, index) => (
+                  <ScrollableTextPage key={index + 1} bookId={bookId!} pageNumber={index + 1} userId={user?.id} hasFullAccess={hasFullAccess} onVisible={handleVisiblePageChange} />
+                ))}
+                {!hasFullAccess && <PreviewInterruption
+                  bookTitle={readerMeta?.book.title || 'Book'}
+                  author={readerMeta?.book.author || 'Author'}
+                  coverImage={readerMeta?.book.coverImage || ''}
+                  price={readerMeta?.book.price || 19.99}
+                  previewLimit={previewLimit}
+                  totalPages={totalPages}
+                  onBuyClick={() => setIsPurchaseModalOpen(true)}
+                  onReturnToPreview={() => handlePageChange(previewLimit)}
+                  theme={settings.theme}
+                />}
               </div>
-            </article>
+              <div className="hidden md:block">
+                {isPageLoading ? <div className="space-y-4 animate-pulse py-12"><div className="h-6 bg-stone-300/40 rounded w-1/3 mb-6" /><div className="h-4 bg-stone-300/40 rounded w-full" /><div className="h-4 bg-stone-300/40 rounded w-full" /><div className="h-4 bg-stone-300/40 rounded w-4/5" /></div>
+                  : pageError ? <div role="alert" className="py-12 text-center space-y-3"><p>Could not load this page.</p><button className="underline" onClick={() => refetchPage()}>Retry</button><button className="block mx-auto underline" onClick={() => handlePageChange(1)}>Go to first page</button></div>
+                  : <article id={`reader-text-page-${currentPage}`} aria-label={`Book page ${currentPage}`}><div className="min-h-[65vh] border border-stone-200 bg-white p-7 text-stone-800 shadow-lg md:p-14">{page?.title && <h1 className="mb-6 font-serif text-2xl font-semibold">{page.title}</h1>}<p className="whitespace-pre-wrap break-words text-base leading-8 sm:text-lg">{page?.content || 'This page has no readable text.'}</p></div></article>}
+              </div>
+            </>
           )}
         </div>
       </main>
@@ -331,6 +375,7 @@ export const ReaderPage: React.FC = () => {
         onPageSelect={handlePageChange}
         theme={settings.theme}
         percentage={percentage}
+        scrollMode={totalPages > 0}
       />}
 
       {/* Settings Modal */}

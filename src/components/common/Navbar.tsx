@@ -19,7 +19,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
 
 export const Navbar: React.FC = () => {
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, isAdmin, user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { success: showSuccessToast } = useToast();
   const queryClient = useQueryClient();
@@ -78,6 +78,7 @@ export const Navbar: React.FC = () => {
     { name: 'LightBridge AI', path: '/chat' },
     { name: 'Journal', path: '/blog' },
     { name: 'About', path: '/about' },
+    ...(isAdmin ? [{ name: 'Admin', path: '/admin' }] : []),
   ];
 
   const mobileNavLinks = isAuthenticated

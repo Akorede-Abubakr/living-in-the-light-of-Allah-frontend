@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "test:speech": "playwright test",
     "test:chat": "playwright test chat.spec.ts",
+    "test:admin": "playwright test -c playwright.admin.config.ts",
     "preview": "vite preview --port 5173"
   },
   "dependencies": {

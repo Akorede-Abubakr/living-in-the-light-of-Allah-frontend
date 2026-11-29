@@ -22,6 +22,8 @@ import { BlogListPage } from './pages/BlogListPage';
 import { BlogPostPage } from './pages/BlogPostPage';
 import { ChatPage } from './pages/ChatPage';
 
+const AdminRoutes = React.lazy(() => import('./admin/AdminRoutes').then(({ AdminRoutes }) => ({ default: AdminRoutes })));
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -33,7 +35,7 @@ const queryClient = new QueryClient({
 
 // Home Route: redirects to dashboard if authenticated
 const HomeRoute: React.FC = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isAdmin, isLoading } = useAuth();
   if (isLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
@@ -41,7 +43,7 @@ const HomeRoute: React.FC = () => {
       </div>
     );
   }
-  return isAuthenticated ? <Navigate to="/dashboard" replace /> : <HomePage />;
+  return isAuthenticated ? <Navigate to={isAdmin ? '/admin' : '/dashboard'} replace /> : <HomePage />;
 };
 
 // Protected Route Component
@@ -68,6 +70,9 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 const AppLayout: React.FC = () => {
   const location = useLocation();
   const isReaderView = location.pathname.startsWith('/read/');
+  const isAdminView = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+
+  if (isAdminView) return <React.Suspense fallback={<div role="status" className="min-h-screen flex items-center justify-center">Loading workspace…</div>}><AdminRoutes /></React.Suspense>;
 
   return (
     <div className="reader-app min-h-screen flex flex-col bg-white text-[#202522] dark:bg-[#071A17] dark:text-[#F8F5ED] transition-colors duration-200">

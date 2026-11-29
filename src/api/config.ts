@@ -3,11 +3,13 @@ export const apiBaseUrl = (
   import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? `${productionApiOrigin}/api` : '/api')
 ).replace(/\/$/, '');
 const productionMediaOrigin = productionApiOrigin;
+// Uploads must come from the same backend that serves the API data. In dev a
+// relative API base goes through the Vite proxy, so media must too; the hosted
+// VITE_MEDIA_BASE_URL only applies to production builds.
+const apiIsAbsolute = apiBaseUrl.startsWith('https://') || apiBaseUrl.startsWith('http://');
 const mediaOrigin = (
-  import.meta.env.VITE_MEDIA_BASE_URL ||
-  (apiBaseUrl.startsWith('https://') || apiBaseUrl.startsWith('http://')
-    ? new URL(apiBaseUrl).origin
-    : import.meta.env.PROD ? productionMediaOrigin : '')
+  (import.meta.env.PROD && import.meta.env.VITE_MEDIA_BASE_URL) ||
+  (apiIsAbsolute ? new URL(apiBaseUrl).origin : import.meta.env.PROD ? productionMediaOrigin : '')
 ).replace(/\/$/, '');
 
 // Existing records store /uploads paths. Resolve them against the independently

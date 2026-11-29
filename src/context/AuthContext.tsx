@@ -8,7 +8,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isLoading: boolean;
-  login: (data: any) => Promise<void>;
+  login: (data: any) => Promise<User>;
   register: (data: any) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -53,7 +53,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       localStorage.setItem('brightmind_token', res.data.token);
       setToken(res.data.token);
       setUser(res.data.user);
+      return res.data.user;
     }
+    throw new Error('Login failed.');
   };
 
   const register = async (data: any) => {

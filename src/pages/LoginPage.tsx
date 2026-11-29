@@ -24,9 +24,10 @@ export const LoginPage: React.FC = () => {
     setError(null);
 
     try {
-      await login({ email, password });
+      const signedInUser = await login({ email, password });
       showSuccessToast('Login successfully');
-      navigate(redirect);
+      const safeRedirect = redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.includes('\\') ? redirect : '/dashboard';
+      navigate(signedInUser.role === 'admin' && safeRedirect === '/dashboard' ? '/admin' : safeRedirect, { replace: true });
     } catch (err: any) {
       setError(err.response?.data?.message || 'Login failed. Please verify your credentials.');
     } finally {
