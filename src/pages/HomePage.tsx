@@ -45,20 +45,20 @@ export const HomePage: React.FC = () => {
       {/* Hero Section */}
       <section className="editorial-hero relative overflow-hidden bg-gradient-to-b from-stone-50/80 via-white to-white dark:from-[#09221D] dark:via-[#071A17] dark:to-[#071A17] pt-12 pb-20 sm:pt-20 sm:pb-28 border-b border-[#DDE8E1] dark:border-white/10 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-16">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-12 md:gap-10 lg:gap-16">
             {/* "Living in the light of Allah" div */}
-            <div className="w-full lg:w-1/2 space-y-6 text-center lg:text-left">
+            <div className="w-full md:w-1/2 space-y-6 text-center md:text-left">
               <div className="eyebrow"><span /> A little reading. A deeper connection.</div>
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[#202522] dark:text-white leading-[1.1] tracking-tight">
                 Living in the <br />
                 <span className="italic font-normal text-[#077432] dark:text-[#34D399]">light of Allah.</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-stone-600 dark:text-stone-300 max-w-xl mx-auto lg:mx-0 leading-relaxed font-sans">
+              <p className="text-base sm:text-lg text-stone-600 dark:text-stone-300 max-w-xl mx-auto md:mx-0 leading-relaxed font-sans">
                 Timeless wisdom for a thoughtful life. Discover Islamic literature, explore a chapter, and make space for the knowledge that stays with you.
               </p>
 
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center md:justify-start gap-4 pt-2">
                 <Link to="/register">
                   <Button variant="editorial" size="lg" className="w-full sm:w-auto px-8 py-3.5 text-base shadow-md hover:shadow-lg">
                     <span>Get Started</span>
@@ -76,7 +76,7 @@ export const HomePage: React.FC = () => {
               </div>
 
               {/* Trust Badges */}
-              <div className="pt-6 flex flex-row items-center justify-center lg:justify-start gap-2.5 sm:gap-4 lg:gap-6 text-[10px] sm:text-xs text-stone-600 dark:text-stone-300 font-mono overflow-x-auto whitespace-nowrap">
+              <div className="pt-6 flex flex-row items-center justify-center md:justify-start gap-2.5 sm:gap-4 lg:gap-6 text-[10px] sm:text-xs text-stone-600 dark:text-stone-300 font-mono overflow-x-auto whitespace-nowrap">
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#077432] text-white flex items-center justify-center shrink-0 shadow-sm">
                     <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[3]" />
@@ -99,7 +99,7 @@ export const HomePage: React.FC = () => {
             </div>
 
             {/* Right Image Div (hidden on mobile, displayed on desktop) */}
-            <div className="hero-art flex w-full lg:w-1/2 justify-center lg:justify-end">
+            <div className="hero-art flex w-full md:w-1/2 justify-center md:justify-end">
               <div className="hero-frame w-full max-w-lg overflow-hidden bg-white dark:bg-[#0A2621] transition-all duration-300 group">
                 <img
                   src="/images/editors-choice.png"

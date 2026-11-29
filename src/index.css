@@ -159,6 +159,25 @@ body { -webkit-font-smoothing: antialiased; }
   .editorial-hero { padding-top: 3rem; padding-bottom: 3rem; }
   .hero-frame { max-width: 330px; }
 }
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* Tablets: the home hero uses the desktop side-by-side layout. */
+  .home-page .editorial-hero .eyebrow { justify-content: flex-start; }
+  .home-page .editorial-hero .whitespace-nowrap { flex-wrap: wrap; white-space: normal; row-gap: .75rem; }
+}
+@media (max-width: 767px) {
+  /* Phones only: drop the hero artwork and use it behind the hero text,
+     with a wash so the headline stays readable. */
+  .home-page .hero-art { display: none; }
+  .home-page .editorial-hero {
+    background-image: linear-gradient(#ffffffd1, #ffffffe0), url('/images/editors-choice.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  .dark .home-page .editorial-hero {
+    background-image: linear-gradient(#071a17d6, #071a17e6), url('/images/editors-choice.png');
+  }
+}
 @media (max-width: 639px) {
   .site-header > div > div { height: 72px; }
   .site-header > div > div > a { gap: .5rem; }
